@@ -1,0 +1,905 @@
+___TERMS_OF_SERVICE___
+
+By creating or modifying this file you agree to Google Tag Manager's Community
+Template Gallery Developer Terms of Service available at
+https://developers.google.com/tag-manager/gallery-tos (or such other URL as
+Google may provide), as modified from time to time.
+
+
+___INFO___
+
+{
+  "type": "MACRO",
+  "id": "cvt_temp_public_id",
+  "version": 1,
+  "securityGroups": [],
+  "displayName": "Advanced Item Array Transformation",
+  "description": "Transform GA4 items array with powerful features: rename keys, transform/replace values, filter/drop items based on keywords, and format data types. Perfect for server-side data manipulation.",
+  "containerContexts": [
+    "SERVER"
+  ]
+}
+
+
+___TEMPLATE_PARAMETERS___
+
+[
+  {
+    "type": "SELECT",
+    "name": "itemsArraySource",
+    "displayName": "Ecommerce Items Array Source",
+    "macrosInSelect": false,
+    "selectItems": [
+      {
+        "value": "useGa4Source",
+        "displayValue": "Use GA4 Event Data Items Array"
+      },
+      {
+        "value": "useCustomSource",
+        "displayValue": "Use Custom Variable"
+      }
+    ],
+    "simpleValueType": true,
+    "help": "Select where to retrieve the items array from. GA4 Event Data uses getEventData('items'), or provide a custom variable.",
+    "valueValidators": [
+      {
+        "type": "NON_EMPTY"
+      }
+    ]
+  },
+  {
+    "type": "TEXT",
+    "name": "inputArrayVar",
+    "displayName": "Items Array Variable",
+    "simpleValueType": true,
+    "help": "Enter the variable that contains the array of items you want to transform.",
+    "valueHint": "Example: {{Event Data - items}}",
+    "valueValidators": [
+      {
+        "type": "NON_EMPTY"
+      }
+    ],
+    "enablingConditions": [
+      {
+        "paramName": "itemsArraySource",
+        "paramValue": "useCustomSource",
+        "type": "EQUALS"
+      }
+    ]
+  },
+  {
+    "type": "GROUP",
+    "name": "itemFilteringGroup",
+    "displayName": "Item Filtering (Drop Items)",
+    "groupStyle": "ZIPPY_CLOSED",
+    "subParams": [
+      {
+        "type": "CHECKBOX",
+        "name": "enableItemFiltering",
+        "checkboxText": "Enable item filtering based on keywords",
+        "simpleValueType": true,
+        "help": "When enabled, items containing specified keywords in specified fields will be completely dropped from the array."
+      },
+      {
+        "type": "SIMPLE_TABLE",
+        "name": "itemFilterRules",
+        "displayName": "Item Filter Rules (Drop items matching these conditions)",
+        "simpleTableColumns": [
+          {
+            "defaultValue": "item_name",
+            "displayName": "Field to Check",
+            "name": "filterField",
+            "type": "TEXT",
+            "valueHint": "e.g., item_name, item_category",
+            "valueValidators": [
+              {
+                "type": "NON_EMPTY"
+              }
+            ]
+          },
+          {
+            "defaultValue": "",
+            "displayName": "Keyword to Match",
+            "name": "filterKeyword",
+            "type": "TEXT",
+            "valueHint": "e.g., Medications, Restricted",
+            "valueValidators": [
+              {
+                "type": "NON_EMPTY"
+              }
+            ]
+          },
+          {
+            "defaultValue": "contains",
+            "displayName": "Match Type",
+            "name": "filterMatchType",
+            "type": "SELECT",
+            "selectItems": [
+              {
+                "value": "contains",
+                "displayValue": "Contains"
+              },
+              {
+                "value": "equals",
+                "displayValue": "Equals"
+              },
+              {
+                "value": "startsWith",
+                "displayValue": "Starts With"
+              },
+              {
+                "value": "endsWith",
+                "displayValue": "Ends With"
+              }
+            ]
+          }
+        ],
+        "help": "Define rules to drop items. If ANY rule matches, the item will be removed from the array. Use this to filter out sensitive or restricted products.",
+        "newRowButtonText": "Add Filter Rule",
+        "enablingConditions": [
+          {
+            "paramName": "enableItemFiltering",
+            "paramValue": true,
+            "type": "EQUALS"
+          }
+        ]
+      },
+      {
+        "type": "CHECKBOX",
+        "name": "filterCaseSensitive",
+        "checkboxText": "Case-sensitive matching",
+        "simpleValueType": true,
+        "help": "When enabled, keyword matching will be case-sensitive. Otherwise, 'Medications' will match 'medications', 'MEDICATIONS', etc.",
+        "enablingConditions": [
+          {
+            "paramName": "enableItemFiltering",
+            "paramValue": true,
+            "type": "EQUALS"
+          }
+        ]
+      }
+    ],
+    "help": "Configure rules to completely remove items from the array based on field values."
+  },
+  {
+    "type": "GROUP",
+    "name": "valueTransformGroup",
+    "displayName": "Value Transformation (Replace Words)",
+    "groupStyle": "ZIPPY_CLOSED",
+    "subParams": [
+      {
+        "type": "CHECKBOX",
+        "name": "enableValueTransform",
+        "checkboxText": "Enable value transformation",
+        "simpleValueType": true,
+        "help": "When enabled, specified words/phrases in item values will be replaced with new values."
+      },
+      {
+        "type": "SIMPLE_TABLE",
+        "name": "valueTransformRules",
+        "displayName": "Value Transformation Rules",
+        "simpleTableColumns": [
+          {
+            "defaultValue": "item_name",
+            "displayName": "Field to Transform",
+            "name": "transformField",
+            "type": "TEXT",
+            "valueHint": "e.g., item_name or item_.* for regex",
+            "valueValidators": [
+              {
+                "type": "NON_EMPTY"
+              }
+            ]
+          },
+          {
+            "defaultValue": "",
+            "displayName": "Find (Word/Phrase/Regex)",
+            "name": "findValue",
+            "type": "TEXT",
+            "valueHint": "e.g., Medications or ^Drug.*",
+            "valueValidators": [
+              {
+                "type": "NON_EMPTY"
+              }
+            ]
+          },
+          {
+            "defaultValue": "",
+            "displayName": "Replace With",
+            "name": "replaceValue",
+            "type": "TEXT",
+            "valueHint": "e.g., Health Products (leave empty to remove)"
+          },
+          {
+            "defaultValue": false,
+            "displayName": "Use Regex",
+            "name": "useRegex",
+            "type": "SELECT",
+            "selectItems": [
+              {
+                "value": false,
+                "displayValue": "No"
+              },
+              {
+                "value": true,
+                "displayValue": "Yes"
+              }
+            ]
+          }
+        ],
+        "help": "Define find-and-replace rules. Enable 'Use Regex' per row to use regular expressions. For regex field matching, the field name pattern will match against all item keys.",
+        "newRowButtonText": "Add Transform Rule",
+        "enablingConditions": [
+          {
+            "paramName": "enableValueTransform",
+            "paramValue": true,
+            "type": "EQUALS"
+          }
+        ]
+      },
+      {
+        "type": "CHECKBOX",
+        "name": "transformFieldRegex",
+        "checkboxText": "Use regex for field matching",
+        "simpleValueType": true,
+        "help": "When enabled, the 'Field to Transform' will be treated as a regex pattern to match multiple fields. E.g., 'item_.*' will match item_name, item_category, etc.",
+        "enablingConditions": [
+          {
+            "paramName": "enableValueTransform",
+            "paramValue": true,
+            "type": "EQUALS"
+          }
+        ]
+      },
+      {
+        "type": "CHECKBOX",
+        "name": "transformCaseSensitive",
+        "checkboxText": "Case-sensitive transformation",
+        "simpleValueType": true,
+        "help": "When enabled, find/replace will be case-sensitive.",
+        "enablingConditions": [
+          {
+            "paramName": "enableValueTransform",
+            "paramValue": true,
+            "type": "EQUALS"
+          }
+        ]
+      }
+    ],
+    "help": "Configure rules to transform/replace words within item field values. Supports regex patterns."
+  },
+  {
+    "type": "GROUP",
+    "name": "keyMappingGroup",
+    "displayName": "Attribute Key Mapping",
+    "groupStyle": "ZIPPY_CLOSED",
+    "subParams": [
+      {
+        "type": "CHECKBOX",
+        "name": "enableKeyMapping",
+        "checkboxText": "Enable key mapping/renaming",
+        "simpleValueType": true,
+        "help": "When enabled, attribute keys will be renamed according to the mapping table below.",
+        "defaultValue": false
+      },
+      {
+        "type": "CHECKBOX",
+        "name": "keepUnmappedKeys",
+        "checkboxText": "Keep unmapped keys in output",
+        "simpleValueType": true,
+        "help": "When enabled, keys that are not in the mapping table will be preserved in the output. When disabled, only mapped keys will be included.",
+        "defaultValue": true,
+        "enablingConditions": [
+          {
+            "paramName": "enableKeyMapping",
+            "paramValue": true,
+            "type": "EQUALS"
+          }
+        ]
+      },
+      {
+        "type": "SIMPLE_TABLE",
+        "name": "attrArrayTransformation",
+        "displayName": "Key Mapping Table",
+        "simpleTableColumns": [
+          {
+            "defaultValue": "",
+            "displayName": "Original Attribute Key",
+            "name": "exAttrKey",
+            "type": "TEXT",
+            "valueHint": "e.g., item_name"
+          },
+          {
+            "defaultValue": "",
+            "displayName": "New Attribute Key",
+            "name": "newAttrKey",
+            "type": "TEXT",
+            "valueHint": "e.g., product_name"
+          }
+        ],
+        "help": "Map each existing attribute key in the item objects to a new attribute key.",
+        "newRowButtonText": "Add Mapping",
+        "enablingConditions": [
+          {
+            "paramName": "enableKeyMapping",
+            "paramValue": true,
+            "type": "EQUALS"
+          }
+        ]
+      }
+    ],
+    "help": "Configure key renaming for item attributes."
+  },
+  {
+    "type": "GROUP",
+    "name": "dataFormattingGroup",
+    "displayName": "Data Type Formatting",
+    "groupStyle": "ZIPPY_CLOSED",
+    "subParams": [
+      {
+        "type": "CHECKBOX",
+        "name": "enableNumberFormat",
+        "checkboxText": "Ensure specific keys are formatted as numbers",
+        "simpleValueType": true
+      },
+      {
+        "type": "TEXT",
+        "name": "numberKeys",
+        "displayName": "Keys to format as numbers (comma-separated)",
+        "simpleValueType": true,
+        "valueHint": "e.g., price, discount",
+        "help": "Enter the keys that should be formatted as decimal numbers.",
+        "enablingConditions": [
+          {
+            "paramName": "enableNumberFormat",
+            "paramValue": true,
+            "type": "EQUALS"
+          }
+        ],
+        "valueValidators": [
+          {
+            "type": "NON_EMPTY"
+          }
+        ]
+      },
+      {
+        "type": "CHECKBOX",
+        "name": "enableIntegerFormat",
+        "checkboxText": "Ensure specific keys are formatted as integers",
+        "simpleValueType": true
+      },
+      {
+        "type": "TEXT",
+        "name": "integerKeys",
+        "displayName": "Keys to format as integers (comma-separated)",
+        "simpleValueType": true,
+        "valueHint": "e.g., quantity, index",
+        "help": "Enter the keys that should be formatted as integers.",
+        "enablingConditions": [
+          {
+            "paramName": "enableIntegerFormat",
+            "paramValue": true,
+            "type": "EQUALS"
+          }
+        ],
+        "valueValidators": [
+          {
+            "type": "NON_EMPTY"
+          }
+        ]
+      },
+      {
+        "type": "CHECKBOX",
+        "name": "enableStringFormat",
+        "checkboxText": "Ensure specific keys are formatted as strings",
+        "simpleValueType": true
+      },
+      {
+        "type": "TEXT",
+        "name": "stringKeys",
+        "displayName": "Keys to format as strings (comma-separated)",
+        "simpleValueType": true,
+        "valueHint": "e.g., item_id, item_category",
+        "help": "Enter the keys that should be formatted as strings.",
+        "enablingConditions": [
+          {
+            "paramName": "enableStringFormat",
+            "paramValue": true,
+            "type": "EQUALS"
+          }
+        ],
+        "valueValidators": [
+          {
+            "type": "NON_EMPTY"
+          }
+        ]
+      }
+    ],
+    "help": "Configure data type formatting for specific keys."
+  },
+  {
+    "type": "GROUP",
+    "name": "advanceConfig",
+    "displayName": "Static Key-Value Pairs",
+    "groupStyle": "ZIPPY_CLOSED",
+    "subParams": [
+      {
+        "type": "SIMPLE_TABLE",
+        "name": "staticKeysValue",
+        "displayName": "Static Key-Value Mapping",
+        "simpleTableColumns": [
+          {
+            "defaultValue": "",
+            "displayName": "Key Name",
+            "name": "staticAttrKey",
+            "type": "TEXT",
+            "valueHint": "e.g., custom_dimension",
+            "valueValidators": [
+              {
+                "type": "NON_EMPTY"
+              }
+            ]
+          },
+          {
+            "defaultValue": "",
+            "displayName": "Value",
+            "name": "staticAttrValue",
+            "type": "TEXT",
+            "valueHint": "e.g., static_value",
+            "valueValidators": [
+              {
+                "type": "NON_EMPTY"
+              }
+            ]
+          }
+        ],
+        "help": "Add static key-value pairs to every item in the transformed array."
+      }
+    ],
+    "help": "Add static key-value pairs to all items."
+  }
+]
+
+
+___SANDBOXED_JS_FOR_SERVER___
+
+const Object = require('Object');
+const getType = require('getType');
+const makeTableMap = require('makeTableMap');
+const makeNumber = require('makeNumber');
+const makeInteger = require('makeInteger');
+const makeString = require('makeString');
+const getEventData = require('getEventData');
+const logToConsole = require('logToConsole');
+const createRegex = require('createRegex');
+const testRegex = require('testRegex');
+
+/**
+ * Helper function: Check if a string matches based on match type
+ */
+const checkMatch = function(value, keyword, matchType, caseSensitive) {
+  if (getType(value) !== 'string') {
+    value = makeString(value);
+  }
+  
+  let compareValue = value;
+  let compareKeyword = keyword;
+  
+  if (!caseSensitive) {
+    compareValue = value.toLowerCase();
+    compareKeyword = keyword.toLowerCase();
+  }
+  
+  if (matchType === 'contains') {
+    return compareValue.indexOf(compareKeyword) !== -1;
+  } else if (matchType === 'equals') {
+    return compareValue === compareKeyword;
+  } else if (matchType === 'startsWith') {
+    return compareValue.indexOf(compareKeyword) === 0;
+  } else if (matchType === 'endsWith') {
+    const expectedIndex = compareValue.length - compareKeyword.length;
+    return expectedIndex >= 0 && compareValue.indexOf(compareKeyword) === expectedIndex;
+  }
+  return false;
+};
+
+/**
+ * Helper function: Replace all occurrences in a string (non-regex)
+ */
+const replaceAll = function(str, find, replace, caseSensitive) {
+  if (getType(str) !== 'string') {
+    return str;
+  }
+  
+  let result = str;
+  let searchStr = caseSensitive ? find : find.toLowerCase();
+  let index;
+  
+  // Loop to replace all occurrences
+  while (true) {
+    let compareStr = caseSensitive ? result : result.toLowerCase();
+    index = compareStr.indexOf(searchStr);
+    if (index === -1) {
+      break;
+    }
+    result = result.substring(0, index) + replace + result.substring(index + find.length);
+  }
+  
+  return result;
+};
+
+/**
+ * Helper function: Replace using regex pattern
+ */
+const replaceWithRegex = function(str, pattern, replace, caseSensitive) {
+  if (getType(str) !== 'string') {
+    return str;
+  }
+  
+  // Create regex with global flag, optionally case-insensitive
+  const flags = caseSensitive ? 'g' : 'gi';
+  const regex = createRegex(pattern, flags);
+  
+  if (regex === null) {
+    logToConsole('sGTM Items Transformer: Invalid regex pattern: ' + pattern);
+    return str;
+  }
+  
+  // Use String.replace with the regex
+  return str.replace(regex, replace);
+};
+
+/**
+ * Helper function: Test if a field name matches a pattern (regex or exact)
+ */
+const fieldMatches = function(fieldName, pattern, useRegex, caseSensitive) {
+  if (!useRegex) {
+    // Exact match
+    if (caseSensitive) {
+      return fieldName === pattern;
+    }
+    return fieldName.toLowerCase() === pattern.toLowerCase();
+  }
+  
+  // Regex match
+  const flags = caseSensitive ? '' : 'i';
+  const regex = createRegex('^' + pattern + '$', flags);
+  
+  if (regex === null) {
+    logToConsole('sGTM Items Transformer: Invalid field regex pattern: ' + pattern);
+    return fieldName === pattern; // Fallback to exact match
+  }
+  
+  return testRegex(regex, fieldName);
+};
+
+/**
+ * Helper function: Trim whitespace from string
+ */
+const trim = function(str) {
+  if (getType(str) !== 'string') return str;
+  let start = 0;
+  let end = str.length;
+  while (start < end && str[start] === ' ') start++;
+  while (end > start && str[end - 1] === ' ') end--;
+  return str.substring(start, end);
+};
+
+/**
+ * Helper function: Split string by delimiter
+ */
+const splitString = function(str, delimiter) {
+  const result = [];
+  if (getType(str) !== 'string') return result;
+  
+  let current = '';
+  for (let i = 0; i < str.length; i++) {
+    if (str[i] === delimiter) {
+      result.push(trim(current));
+      current = '';
+    } else {
+      current = current + str[i];
+    }
+  }
+  if (current !== '') {
+    result.push(trim(current));
+  }
+  return result;
+};
+
+// ============================================
+// MAIN LOGIC
+// ============================================
+
+// Determine the source of the items array
+let inputArray;
+if (data.itemsArraySource === 'useGa4Source') {
+  inputArray = getEventData('items');
+} else {
+  inputArray = data.inputArrayVar;
+}
+
+// Check if inputArray is a valid array
+if (getType(inputArray) !== 'array') {
+  logToConsole('sGTM Items Transformer: Input is not a valid array');
+  return undefined;
+}
+
+// Make a copy of the array to avoid mutating original
+let workingArray = [];
+for (let i = 0; i < inputArray.length; i++) {
+  // Create a shallow copy of each item
+  const itemCopy = {};
+  const originalItem = inputArray[i];
+  const keys = Object.keys(originalItem);
+  for (let j = 0; j < keys.length; j++) {
+    itemCopy[keys[j]] = originalItem[keys[j]];
+  }
+  workingArray.push(itemCopy);
+}
+
+// ============================================
+// STEP 1: FILTER ITEMS (Drop items matching filter rules)
+// ============================================
+if (data.enableItemFiltering && getType(data.itemFilterRules) === 'array' && data.itemFilterRules.length > 0) {
+  const filterRules = data.itemFilterRules;
+  const filterCaseSensitive = data.filterCaseSensitive || false;
+  
+  workingArray = workingArray.filter(function(item) {
+    // Check each filter rule - if ANY matches, drop the item (return false)
+    for (let r = 0; r < filterRules.length; r++) {
+      const rule = filterRules[r];
+      const field = rule.filterField;
+      const keyword = rule.filterKeyword;
+      const matchType = rule.filterMatchType || 'contains';
+      
+      // Get the field value from the item
+      if (Object.keys(item).indexOf(field) !== -1) {
+        const fieldValue = item[field];
+        
+        if (checkMatch(fieldValue, keyword, matchType, filterCaseSensitive)) {
+          logToConsole('sGTM Items Transformer: Dropping item - field "' + field + '" matched "' + keyword + '"');
+          return false; // Drop this item
+        }
+      }
+    }
+    return true; // Keep this item
+  });
+}
+
+// ============================================
+// STEP 2: TRANSFORM VALUES (Find and replace within values)
+// ============================================
+if (data.enableValueTransform && getType(data.valueTransformRules) === 'array' && data.valueTransformRules.length > 0) {
+  const transformRules = data.valueTransformRules;
+  const transformCaseSensitive = data.transformCaseSensitive || false;
+  const useFieldRegex = data.transformFieldRegex || false;
+  
+  workingArray = workingArray.map(function(item) {
+    const itemKeys = Object.keys(item);
+    
+    for (let r = 0; r < transformRules.length; r++) {
+      const rule = transformRules[r];
+      const fieldPattern = rule.transformField;
+      const findValue = rule.findValue;
+      const replaceValue = rule.replaceValue || ''; // Empty string if not specified
+      const useRegexForFind = rule.useRegex === true || rule.useRegex === 'true';
+      
+      // Iterate through all item keys to find matching fields
+      for (let k = 0; k < itemKeys.length; k++) {
+        const fieldName = itemKeys[k];
+        
+        // Check if this field matches the pattern
+        if (fieldMatches(fieldName, fieldPattern, useFieldRegex, transformCaseSensitive)) {
+          const currentValue = item[fieldName];
+          
+          if (getType(currentValue) === 'string') {
+            // Perform the replacement (regex or plain text)
+            if (useRegexForFind) {
+              item[fieldName] = replaceWithRegex(currentValue, findValue, replaceValue, transformCaseSensitive);
+            } else {
+              item[fieldName] = replaceAll(currentValue, findValue, replaceValue, transformCaseSensitive);
+            }
+          }
+        }
+      }
+    }
+    return item;
+  });
+}
+
+// ============================================
+// STEP 3: KEY MAPPING (Rename keys)
+// ============================================
+if (data.enableKeyMapping && getType(data.attrArrayTransformation) === 'array' && data.attrArrayTransformation.length > 0) {
+  const keyMapping = makeTableMap(data.attrArrayTransformation, 'exAttrKey', 'newAttrKey');
+  const keepUnmappedKeys = data.keepUnmappedKeys !== false; // Default to true
+  
+  if (keyMapping) {
+    workingArray = workingArray.map(function(item) {
+      const transformedItem = {};
+      const itemKeys = Object.keys(item);
+      
+      for (let k = 0; k < itemKeys.length; k++) {
+        const originalKey = itemKeys[k];
+        
+        // Check if this key has a mapping
+        if (Object.keys(keyMapping).indexOf(originalKey) !== -1) {
+          // Use the mapped key name
+          const newKey = keyMapping[originalKey];
+          transformedItem[newKey] = item[originalKey];
+        } else if (keepUnmappedKeys) {
+          // Keep the original key if unmapped keys should be preserved
+          transformedItem[originalKey] = item[originalKey];
+        }
+        // If keepUnmappedKeys is false and no mapping exists, the key is dropped
+      }
+      
+      return transformedItem;
+    });
+  }
+}
+
+// ============================================
+// STEP 4: DATA TYPE FORMATTING
+// ============================================
+const formatNumber = data.enableNumberFormat;
+const formatInteger = data.enableIntegerFormat;
+const formatString = data.enableStringFormat;
+
+const numberKeys = formatNumber && data.numberKeys ? splitString(data.numberKeys, ',') : [];
+const integerKeys = formatInteger && data.integerKeys ? splitString(data.integerKeys, ',') : [];
+const stringKeys = formatString && data.stringKeys ? splitString(data.stringKeys, ',') : [];
+
+if (numberKeys.length > 0 || integerKeys.length > 0 || stringKeys.length > 0) {
+  workingArray = workingArray.map(function(item) {
+    const itemKeys = Object.keys(item);
+    
+    for (let k = 0; k < itemKeys.length; k++) {
+      const key = itemKeys[k];
+      
+      // Check and apply number formatting
+      for (let n = 0; n < numberKeys.length; n++) {
+        if (key === numberKeys[n]) {
+          item[key] = makeNumber(item[key]);
+          break;
+        }
+      }
+      
+      // Check and apply integer formatting
+      for (let i = 0; i < integerKeys.length; i++) {
+        if (key === integerKeys[i]) {
+          item[key] = makeInteger(item[key]);
+          break;
+        }
+      }
+      
+      // Check and apply string formatting
+      for (let s = 0; s < stringKeys.length; s++) {
+        if (key === stringKeys[s]) {
+          item[key] = makeString(item[key]);
+          break;
+        }
+      }
+    }
+    
+    return item;
+  });
+}
+
+// ============================================
+// STEP 5: ADD STATIC KEY-VALUE PAIRS
+// ============================================
+if (getType(data.staticKeysValue) === 'array' && data.staticKeysValue.length > 0) {
+  const staticKeyMapping = makeTableMap(data.staticKeysValue, 'staticAttrKey', 'staticAttrValue');
+  
+  if (staticKeyMapping) {
+    const staticKeys = Object.keys(staticKeyMapping);
+    
+    workingArray = workingArray.map(function(item) {
+      for (let s = 0; s < staticKeys.length; s++) {
+        const staticKey = staticKeys[s];
+        if (staticKeyMapping[staticKey] !== undefined) {
+          item[staticKey] = staticKeyMapping[staticKey];
+        }
+      }
+      return item;
+    });
+  }
+}
+
+// Return the transformed array
+return workingArray;
+
+
+___SERVER_PERMISSIONS___
+
+[
+  {
+    "instance": {
+      "key": {
+        "publicId": "read_event_data",
+        "versionId": "1"
+      },
+      "param": [
+        {
+          "key": "eventDataAccess",
+          "value": {
+            "type": 1,
+            "string": "any"
+          }
+        }
+      ]
+    },
+    "clientAnnotations": {
+      "isEditedByUser": true
+    },
+    "isRequired": true
+  },
+  {
+    "instance": {
+      "key": {
+        "publicId": "logging",
+        "versionId": "1"
+      },
+      "param": [
+        {
+          "key": "environments",
+          "value": {
+            "type": 1,
+            "string": "debug"
+          }
+        }
+      ]
+    },
+    "clientAnnotations": {
+      "isEditedByUser": true
+    },
+    "isRequired": true
+  }
+]
+
+
+___TESTS___
+
+scenarios: []
+
+
+___NOTES___
+
+This template is designed for Google Tag Manager Server-Side containers.
+
+Features:
+1. ITEM FILTERING: Drop entire items from the array if they contain specific keywords
+   - Supports multiple match types: Contains, Equals, Starts With, Ends With
+   - Case-sensitive or case-insensitive matching
+   - Example: Drop all items where item_name contains "Medications"
+
+2. VALUE TRANSFORMATION: Replace words/phrases within item field values
+   - Find and replace any word in specified fields
+   - Case-sensitive or case-insensitive replacement
+   - REGEX SUPPORT: Enable regex for powerful pattern matching
+     - Per-rule regex toggle in the "Use Regex" column
+     - Field regex matching: Match multiple fields with patterns like "item_.*"
+   - Example: Replace "Medications" with "Health Products" in item_name
+   - Regex Example: Find "^Drug.*" to match any word starting with "Drug"
+
+3. KEY MAPPING: Rename attribute keys
+   - Map GA4 keys to custom keys (e.g., item_name -> product_name)
+   - Option to keep or discard unmapped keys
+
+4. DATA TYPE FORMATTING: Ensure correct data types
+   - Format values as numbers, integers, or strings
+   - Useful for ensuring price is a number, quantity is an integer, etc.
+
+5. STATIC KEY-VALUE PAIRS: Add static values to all items
+   - Useful for adding custom dimensions or fixed values
+
+Regex Notes (uses Re2 syntax):
+- Uses Google Re2 regex engine (not JavaScript regex)
+- Common patterns: .* (any chars), ^start, end$, [a-z], \d (digit), \w (word char)
+- Flags: g (global), i (case-insensitive) are applied automatically based on settings
+
+Created on 2/15/2025, 8:02:40 AM
+Updated on 11/25/2025 - Converted to Server-Side with filtering and value transformation features
+Updated on 11/25/2025 - Added regex support for value transformation
