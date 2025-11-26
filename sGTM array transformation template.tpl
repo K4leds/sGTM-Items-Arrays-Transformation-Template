@@ -13,8 +13,8 @@ ___INFO___
   "id": "cvt_temp_public_id",
   "version": 1,
   "securityGroups": [],
-  "displayName": "Advanced Item Array Transformation",
-  "description": "Transform GA4 items array with powerful features: rename keys, transform/replace values, filter/drop items based on keywords, and format data types. Perfect for server-side data manipulation.",
+  "displayName": "sGTM Items Array Transformation",
+  "description": "Comprehensive GA4 items array transformation for sGTM. Features: Filter/drop items by field conditions, Drop or Replace parameters conditionally with regex support, Transform values with find/replace patterns, Rename keys (key mapping), Format data types (number/integer/string), Add static key-value pairs, Auto-remove empty parameters. Supports Contains, Equals, Starts With, Ends With, and Regex match types.",
   "containerContexts": [
     "SERVER"
   ]
@@ -32,7 +32,7 @@ ___TEMPLATE_PARAMETERS___
     "selectItems": [
       {
         "value": "useGa4Source",
-        "displayValue": "Use GA4 Event Data Items Array"
+        "displayValue": "Use GA4 Items Array"
       },
       {
         "value": "useCustomSource",
