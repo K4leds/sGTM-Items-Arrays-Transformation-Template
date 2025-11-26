@@ -176,8 +176,54 @@ ___TEMPLATE_PARAMETERS___
       },
       {
         "type": "LABEL",
+        "name": "dropEmptyLabel",
+        "displayName": "── DROP EMPTY PARAMETERS ──",
+        "enablingConditions": [
+          {
+            "paramName": "enableParameterActions",
+            "paramValue": true,
+            "type": "EQUALS"
+          }
+        ]
+      },
+      {
+        "type": "CHECKBOX",
+        "name": "dropEmptyParams",
+        "checkboxText": "Drop all parameters with empty values",
+        "simpleValueType": true,
+        "help": "When enabled, ANY parameter with an empty string or whitespace-only value will be removed from all items.",
+        "enablingConditions": [
+          {
+            "paramName": "enableParameterActions",
+            "paramValue": true,
+            "type": "EQUALS"
+          }
+        ]
+      },
+      {
+        "type": "TEXT",
+        "name": "dropEmptySpecificParams",
+        "displayName": "Only drop these parameters if empty (comma-separated, leave blank for ALL)",
+        "simpleValueType": true,
+        "valueHint": "e.g., item_name, item_category (blank = all parameters)",
+        "help": "Optionally limit which parameters to check. Leave blank to check ALL parameters for empty values.",
+        "enablingConditions": [
+          {
+            "paramName": "enableParameterActions",
+            "paramValue": true,
+            "type": "EQUALS"
+          },
+          {
+            "paramName": "dropEmptyParams",
+            "paramValue": true,
+            "type": "EQUALS"
+          }
+        ]
+      },
+      {
+        "type": "LABEL",
         "name": "dropParamLabel",
-        "displayName": "── DROP PARAMETERS ──",
+        "displayName": "── DROP PARAMETERS (Conditional) ──",
         "enablingConditions": [
           {
             "paramName": "enableParameterActions",
@@ -900,11 +946,51 @@ if (data.enableParameterActions) {
   const actionCaseSensitive = data.parameterActionCaseSensitive || false;
   const dropRules = getType(data.parameterDropRules) === 'array' ? data.parameterDropRules : [];
   const replaceRules = getType(data.parameterReplaceRules) === 'array' ? data.parameterReplaceRules : [];
+  const dropEmptyEnabled = data.dropEmptyParams || false;
+  const dropEmptySpecific = data.dropEmptySpecificParams ? splitString(data.dropEmptySpecificParams, ',') : [];
   
-  if (dropRules.length > 0 || replaceRules.length > 0) {
+  // Helper function to check if a value is empty (empty string or whitespace only)
+  const isEmptyValue = function(value) {
+    if (value === null || value === undefined) {
+      return false; // null/undefined is NOT considered "empty string"
+    }
+    if (getType(value) !== 'string') {
+      return false; // non-strings are not empty
+    }
+    return trim(value) === '';
+  };
+  
+  if (dropRules.length > 0 || replaceRules.length > 0 || dropEmptyEnabled) {
     workingArray = workingArray.map(function(item) {
       // Track which parameters to drop
       const paramsToDrop = [];
+      
+      // STEP 1.5a: Drop empty parameters
+      if (dropEmptyEnabled) {
+        const itemKeys = Object.keys(item);
+        for (let k = 0; k < itemKeys.length; k++) {
+          const key = itemKeys[k];
+          const value = item[key];
+          
+          // Check if we should consider this key
+          let shouldCheck = true;
+          if (dropEmptySpecific.length > 0) {
+            // Only check specific parameters
+            shouldCheck = false;
+            for (let s = 0; s < dropEmptySpecific.length; s++) {
+              if (key === dropEmptySpecific[s]) {
+                shouldCheck = true;
+                break;
+              }
+            }
+          }
+          
+          if (shouldCheck && isEmptyValue(value)) {
+            logToConsole('sGTM Items Transformer: Dropping empty parameter "' + key + '"');
+            paramsToDrop.push(key);
+          }
+        }
+      }
       
       // Helper function to check match with regex support
       const checkRuleMatch = function(fieldValue, keyword, matchType) {
@@ -922,7 +1008,7 @@ if (data.enableParameterActions) {
         }
       };
       
-      // Process DROP rules
+      // STEP 1.5b: Process conditional DROP rules
       for (let r = 0; r < dropRules.length; r++) {
         const rule = dropRules[r];
         const checkField = rule.checkField;
